@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Alerte communication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12100f;
+    --panel:#1b1817;
+    --line:#2c2826;
+    --signal:#e23b22;       /* rouge intervention */
+    --signal-deep:#a3260f;
+    --amber:#f0a93b;
+    --ink:#f4efe9;
+    --muted:#8c837c;
+    --ok:#3ec07a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(120% 80% at 50% -10%, #1e1a18 0%, var(--bg) 60%);
+    color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:clamp(20px,6vw,40px) 20px;
+    padding-bottom:max(24px,env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%;max-width:440px;display:flex;flex-direction:column;flex:1}
+
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
+  .brand{
+    font-family:"Saira Condensed",sans-serif;
+    font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    font-size:13px;color:var(--muted);
+  }
+  .status{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(62,192,122,.5);animation:beat 2.4s infinite}
+  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(62,192,122,.45)}70%{box-shadow:0 0 0 9px rgba(62,192,122,0)}100%{box-shadow:0 0 0 0 rgba(62,192,122,0)}}
+
+  .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:26px;padding:30px 0}
+  .lead{text-align:center}
+  .lead h1{
+    font-family:"Saira Condensed",sans-serif;
+    font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+    font-size:clamp(30px,9vw,42px);line-height:.98;
+  }
+  .lead p{color:var(--muted);margin-top:10px;font-size:15px}
+
+  /* le déclencheur */
+  .trigger{
+    position:relative;width:min(74vw,260px);aspect-ratio:1;border:none;cursor:pointer;
+    border-radius:50%;background:transparent;padding:0;
+  }
+  .trigger .ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:2px solid var(--signal);opacity:.35;
+    animation:halo 2.8s ease-out infinite;
+  }
+  @keyframes halo{0%{transform:scale(.86);opacity:.5}100%{transform:scale(1.18);opacity:0}}
+  .trigger .face{
+    position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(120% 120% at 50% 30%, #ff5638 0%, var(--signal) 42%, var(--signal-deep) 100%);
+    box-shadow:0 18px 50px -12px rgba(226,59,34,.6), inset 0 -10px 24px rgba(0,0,0,.35), inset 0 4px 14px rgba(255,255,255,.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    transition:transform .08s ease, box-shadow .2s ease;
+  }
+  .trigger:active .face{transform:scale(.965);box-shadow:0 8px 26px -12px rgba(226,59,34,.55), inset 0 -6px 18px rgba(0,0,0,.4)}
+  .trigger .face .label{
+    font-family:"Saira Condensed",sans-serif;font-weight:700;text-transform:uppercase;
+    letter-spacing:.06em;font-size:clamp(22px,6.6vw,30px);color:#fff;
+  }
+  .trigger .face .sub{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+  .trigger:disabled{cursor:default}
+  .trigger:disabled .ring{display:none}
+
+  /* contexte optionnel */
+  .context{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:8px}
+  .context summary{
+    list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
+    font-size:14px;color:var(--ink);font-weight:500;
+  }
+  .context summary::-webkit-details-marker{display:none}
+  .context summary .hint{color:var(--muted);font-size:13px;font-weight:400}
+  .context[open] summary{border-bottom:1px solid var(--line)}
+  .fields{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .field label{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{
+    width:100%;background:#141211;border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:inherit;font-size:15px;padding:11px 12px;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--signal)}
+
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);
+    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--ok);
+    padding:13px 18px;border-radius:12px;font-size:14px;max-width:90vw;
+    display:flex;align-items:center;gap:10px;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);
+    transition:transform .35s cubic-bezier(.2,.9,.3,1);z-index:10;
+  }
+  .toast.show{transform:translate(-50%,0)}
+  .toast.err{border-left-color:var(--signal)}
+
+  footer{text-align:center;color:#5d564f;font-size:11.5px;letter-spacing:.04em;margin-top:14px}
+  @media (prefers-reduced-motion: reduce){
+    .dot,.trigger .ring{animation:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Alerte&nbsp;communication</div>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Prêt</span></div>
+    </header>
+
+    <div class="stage">
+      <div class="lead">
+        <h1>Déclencher<br>l'alerte</h1>
+        <p>Le photographe est prévenu immédiatement.</p>
+      </div>
+
+      <button class="trigger" id="trigger" aria-label="Déclencher l'alerte communication">
+        <span class="ring"></span>
+        <span class="face">
+          <span class="label" id="triggerLabel">Alerte</span>
+          <span class="sub" id="triggerSub">Appuyer</span>
+        </span>
+      </button>
+
+      <details class="context">
+        <summary>Préciser l'intervention <span class="hint">facultatif</span></summary>
+        <div class="fields">
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type">
+              <option value="">—</option>
+              <option>Incendie</option>
+              <option>Secours à personne</option>
+              <option>Accident</option>
+              <option>Opération diverse</option>
+              <option>Manœuvre / exercice</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lieu">Lieu</label>
+            <input id="lieu" type="text" inputmode="text" placeholder="Commune, adresse…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="officier">Déclenché par</label>
+            <input id="officier" type="text" placeholder="Nom de l'officier" autocomplete="off">
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <footer id="footer">Système d'alerte interne</footer>
+  </div>
+
+  <div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<script>
+  /* ════════════════════════════════════════════════════════════
+     ▼▼▼  À CONFIGURER (une seule fois)  ▼▼▼
+     Colle ici l'URL du webhook fournie par ton automatisation
+     (Make, Zapier, IFTTT, bot Telegram…). Tant que ce champ est
+     vide, le bouton fonctionne en mode démo et n'envoie rien.
+  ════════════════════════════════════════════════════════════ */
+  const WEBHOOK_URL = "";
+
+  // Nom de l'équipe / caserne, ajouté à chaque alerte (facultatif)
+  const SOURCE = "Caserne";
+  /* ════════════════════════════════════════════════════════════ */
+
+  const trigger   = document.getElementById('trigger');
+  const tLabel     = document.getElementById('triggerLabel');
+  const tSub       = document.getElementById('triggerSub');
+  const statusText = document.getElementById('statusText');
+  const toast      = document.getElementById('toast');
+  const toastMsg   = document.getElementById('toastMsg');
+  const footer     = document.getElementById('footer');
+
+  if(!WEBHOOK_URL){ footer.textContent = "⚙︎ Mode démo — webhook non configuré"; }
+
+  let busy = false;
+
+  function showToast(msg, isError){
+    toastMsg.textContent = msg;
+    toast.classList.toggle('err', !!isError);
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove('show'), 3600);
+  }
+
+  function payload(){
+    const now = new Date();
+    return {
+      source: SOURCE,
+      type:     document.getElementById('type').value || null,
+      lieu:     document.getElementById('lieu').value.trim() || null,
+      officier: document.getElementById('officier').value.trim() || null,
+      heure:    now.toLocaleString('fr-FR'),
+      timestamp: now.toISOString(),
+      message:  "🚨 Intervention en cours — communication demandée"
+    };
+  }
+
+  async function fire(){
+    if(busy) return;
+    busy = true;
+    trigger.disabled = true;
+    tLabel.textContent = "Envoi…";
+    tSub.textContent = "";
+
+    const data = payload();
+
+    try{
+      if(WEBHOOK_URL){
+        await fetch(WEBHOOK_URL, {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify(data)
+        });
+      } else {
+        await new Promise(r=>setTimeout(r,600)); // simulation en mode démo
+      }
+      tLabel.textContent = "Envoyée";
+      tSub.textContent = "✓";
+      statusText.textContent = "Alerte envoyée";
+      showToast(WEBHOOK_URL ? "Alerte transmise au photographe." : "Mode démo : alerte non envoyée (webhook à configurer).", !WEBHOOK_URL);
+    }catch(e){
+      tLabel.textContent = "Échec";
+      tSub.textContent = "Réessayer";
+      statusText.textContent = "Non transmise";
+      showToast("Échec de l'envoi. Vérifie la connexion, puis réessaie.", true);
+    }
+
+    setTimeout(()=>{
+      tLabel.textContent = "Alerte";
+      tSub.textContent = "Appuyer";
+      statusText.textContent = "Prêt";
+      trigger.disabled = false;
+      busy = false;
+    }, 4000);
+  }
+
+  trigger.addEventListener('click', fire);
+</script>
+</body>
+</html>
