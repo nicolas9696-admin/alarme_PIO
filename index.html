@@ -170,11 +170,12 @@
 <script>
   /* ════════════════════════════════════════════════════════════
      ▼▼▼  À CONFIGURER (une seule fois)  ▼▼▼
-     Colle ici l'URL du webhook fournie par ton automatisation
-     (Make, Zapier, IFTTT, bot Telegram…). Tant que ce champ est
-     vide, le bouton fonctionne en mode démo et n'envoie rien.
+     Colle ici ton adresse Formspree, du type :
+       https://formspree.io/f/xxxxxxxx
+     Tu l'obtiens en créant un formulaire gratuit sur formspree.io.
+     Tant que ce champ est vide, le bouton est en mode démo.
   ════════════════════════════════════════════════════════════ */
-  const WEBHOOK_URL = "https://hook.eu1.make.com/im6wrc5vdx1txyyykloxuqyg2z8o7t0a";
+  const WEBHOOK_URL = "";
 
   // Nom de l'équipe / caserne, ajouté à chaque alerte (facultatif)
   const SOURCE = "Caserne";
@@ -188,7 +189,7 @@
   const toastMsg   = document.getElementById('toastMsg');
   const footer     = document.getElementById('footer');
 
-  if(!WEBHOOK_URL){ footer.textContent = "⚙︎ Mode démo — webhook non configuré"; }
+  if(!WEBHOOK_URL){ footer.textContent = "⚙︎ Mode démo — adresse Formspree à configurer"; }
 
   let busy = false;
 
@@ -203,13 +204,12 @@
   function payload(){
     const now = new Date();
     return {
-      source: SOURCE,
-      type:     document.getElementById('type').value || null,
-      lieu:     document.getElementById('lieu').value.trim() || null,
-      officier: document.getElementById('officier').value.trim() || null,
-      heure:    now.toLocaleString('fr-FR'),
-      timestamp: now.toISOString(),
-      message:  "🚨 Intervention en cours — communication demandée"
+      _subject: "🚨 Intervention — communication demandée",
+      "Type":           document.getElementById('type').value || "—",
+      "Lieu":           document.getElementById('lieu').value.trim() || "—",
+      "Déclenché par":  document.getElementById('officier').value.trim() || "—",
+      "Heure":          now.toLocaleString('fr-FR'),
+      "Caserne":        SOURCE
     };
   }
 
@@ -224,18 +224,19 @@
 
     try{
       if(WEBHOOK_URL){
-        await fetch(WEBHOOK_URL, {
+        const res = await fetch(WEBHOOK_URL, {
           method:"POST",
-          headers:{"Content-Type":"application/json"},
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
           body: JSON.stringify(data)
         });
+        if(!res.ok) throw new Error("HTTP "+res.status);
       } else {
         await new Promise(r=>setTimeout(r,600)); // simulation en mode démo
       }
       tLabel.textContent = "Envoyée";
       tSub.textContent = "✓";
       statusText.textContent = "Alerte envoyée";
-      showToast(WEBHOOK_URL ? "Alerte transmise au photographe." : "Mode démo : alerte non envoyée (webhook à configurer).", !WEBHOOK_URL);
+      showToast(WEBHOOK_URL ? "Alerte transmise au photographe." : "Mode démo : adresse Formspree à configurer.", !WEBHOOK_URL);
     }catch(e){
       tLabel.textContent = "Échec";
       tSub.textContent = "Réessayer";
